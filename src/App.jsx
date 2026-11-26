@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Check, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Check, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const POPULAR_SUGGESTIONS = [
   'Cold Brew Coffee',
@@ -12,25 +12,17 @@ const POPULAR_SUGGESTIONS = [
   'Fresh Fruit / Nuts',
 ];
 
-const RATING_LABELS = {
-  1: 'Poor',
-  2: 'Fair',
-  3: 'Good',
-  4: 'Very Good',
-  5: 'Excellent',
-};
-
 export default function App() {
   const [formData, setFormData] = useState({
     location: '',
+    machineIssue: '',
     itemsWanted: '',
-    rating: 0,
     hasIssues: null, // 'no' | 'yes' | null
     issueDetails: '',
     email: '',
+    mobile: '',
   });
 
-  const [hoverRating, setHoverRating] = useState(0);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -46,16 +38,20 @@ export default function App() {
 
   const validate = () => {
     const errs = {};
-    if (!formData.itemsWanted.trim()) {
-      errs.itemsWanted = 'Please mention at least one item or snack you would like to see.';
-    }
-    if (!formData.rating) {
-      errs.rating = 'Please select a rating.';
-    }
     if (formData.hasIssues === null) {
       errs.hasIssues = 'Please indicate if you faced any issues.';
     } else if (formData.hasIssues === 'yes' && !formData.issueDetails.trim()) {
       errs.issueDetails = 'Please briefly describe what happened.';
+    }
+    if (!formData.email.trim()) {
+      errs.email = 'Please enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      errs.email = 'Please enter a valid email address.';
+    }
+    if (!formData.mobile.trim()) {
+      errs.mobile = 'Please enter your mobile number.';
+    } else if (!/^\d{7,15}$/.test(formData.mobile)) {
+      errs.mobile = 'Please enter a valid mobile number (digits only).';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -72,12 +68,13 @@ export default function App() {
       _template: 'table',
       _captcha: 'false',
       'Machine Location': formData.location || 'Not specified',
-      'Items Wanted in Vending Machine': formData.itemsWanted,
-      'Overall Experience Rating': `${formData.rating} / 5 Stars (${RATING_LABELS[formData.rating]})`,
+      'Any Machine Issue?': formData.machineIssue || 'None reported',
+      'Items Wanted in Vending Machine': formData.itemsWanted || 'Not specified',
       'Did You Face Any Issues?': formData.hasIssues === 'yes' 
         ? `Yes: ${formData.issueDetails}` 
         : 'No, everything was smooth',
-      'User Email (Optional)': formData.email || 'Anonymous (No email provided)',
+      'Email Address': formData.email,
+      'Mobile Number': formData.mobile,
       'Submitted At': new Date().toLocaleString(),
     };
 
@@ -102,11 +99,12 @@ export default function App() {
   const handleReset = () => {
     setFormData({
       location: '',
+      machineIssue: '',
       itemsWanted: '',
-      rating: 0,
       hasIssues: null,
       issueDetails: '',
       email: '',
+      mobile: '',
     });
     setErrors({});
     setIsSubmitted(false);
@@ -167,7 +165,7 @@ export default function App() {
                   htmlFor="location" 
                   className="block text-xs sm:text-sm font-medium text-slate-800 mb-1.5"
                 >
-                  Machine location <span className="text-slate-400 font-normal">(optional)</span>
+                  Machine location
                 </label>
                 <input
                   type="text"
@@ -179,6 +177,24 @@ export default function App() {
                 />
               </div>
 
+              {/* Optional Machine Issue */}
+              <div>
+                <label 
+                  htmlFor="machineIssue" 
+                  className="block text-xs sm:text-sm font-medium text-slate-800 mb-1.5"
+                >
+                  Any machine issue?
+                </label>
+                <input
+                  type="text"
+                  id="machineIssue"
+                  value={formData.machineIssue}
+                  onChange={(e) => setFormData({ ...formData, machineIssue: e.target.value })}
+                  placeholder="e.g. Cooling issue, card reader error, item stuck..."
+                  className="w-full text-base sm:text-sm px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all"
+                />
+              </div>
+
               {/* Question 1: Specific Items */}
               <div>
                 <label 
@@ -186,7 +202,6 @@ export default function App() {
                   className="block text-xs sm:text-sm font-semibold text-slate-900 mb-1 leading-snug"
                 >
                   Which specific items would you like to see in the vending machine?
-                  <span className="text-rose-500 ml-1">*</span>
                 </label>
                 <p className="text-[11px] sm:text-xs text-slate-500 mb-2">
                   Name any drinks, healthy snacks, brands, or fresh items you wish we had.
@@ -196,24 +211,10 @@ export default function App() {
                   id="itemsWanted"
                   rows={3}
                   value={formData.itemsWanted}
-                  onChange={(e) => {
-                    setFormData({ ...formData, itemsWanted: e.target.value });
-                    if (errors.itemsWanted) setErrors({ ...errors, itemsWanted: null });
-                  }}
+                  onChange={(e) => setFormData({ ...formData, itemsWanted: e.target.value })}
                   placeholder="e.g. Celsius energy drinks, Kind protein bars, unsweetened iced tea..."
-                  className={`w-full text-base sm:text-sm p-3 rounded-lg border text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all resize-none ${
-                    errors.itemsWanted
-                      ? 'border-rose-300 focus:ring-rose-500/10 focus:border-rose-500 bg-rose-50/20'
-                      : 'border-slate-300 focus:ring-slate-900/10 focus:border-slate-800'
-                  }`}
+                  className="w-full text-base sm:text-sm p-3 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all resize-none"
                 />
-                
-                {errors.itemsWanted && (
-                  <p className="mt-1.5 text-xs text-rose-600 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errors.itemsWanted}</span>
-                  </p>
-                )}
 
                 {/* Clean suggestion pills */}
                 <div className="mt-2.5">
@@ -233,58 +234,6 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Question 2: Overall Rating */}
-              <div className="pt-1">
-                <label className="block text-xs sm:text-sm font-semibold text-slate-900 mb-1 leading-snug">
-                  How would you rate your overall experience?
-                  <span className="text-rose-500 ml-1">*</span>
-                </label>
-                <p className="text-[11px] sm:text-xs text-slate-500 mb-2.5">
-                  Rate the speed, item freshness, and payment process.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                  {[1, 2, 3, 4, 5].map((val) => {
-                    const isFilled = val <= (hoverRating || formData.rating);
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onMouseEnter={() => setHoverRating(val)}
-                        onMouseLeave={() => setHoverRating(0)}
-                        onClick={() => {
-                          setFormData({ ...formData, rating: val });
-                          if (errors.rating) setErrors({ ...errors, rating: null });
-                        }}
-                        className="p-2 sm:p-1.5 focus:outline-none transition-transform active:scale-90 touch-manipulation"
-                        title={`${val} out of 5 stars`}
-                      >
-                        <Star
-                          className={`w-8 h-8 sm:w-8 sm:h-8 transition-colors ${
-                            isFilled
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'fill-transparent text-slate-300 hover:text-slate-400'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-
-                  {(hoverRating || formData.rating) > 0 && (
-                    <span className="ml-2 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
-                      {RATING_LABELS[hoverRating || formData.rating]}
-                    </span>
-                  )}
-                </div>
-
-                {errors.rating && (
-                  <p className="mt-1.5 text-xs text-rose-600 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errors.rating}</span>
-                  </p>
-                )}
               </div>
 
               {/* Question 3: Issues */}
@@ -380,22 +329,71 @@ export default function App() {
                 )}
               </div>
 
-              {/* Optional Contact for follow-up */}
+              {/* Mandatory Contact for follow-up */}
               <div className="pt-1">
                 <label 
                   htmlFor="email" 
-                  className="block text-xs sm:text-sm font-medium text-slate-800 mb-1 leading-snug"
+                  className="block text-xs sm:text-sm font-semibold text-slate-900 mb-1 leading-snug"
                 >
-                  Email address <span className="text-slate-400 font-normal">(optional, if you'd like a response or refund)</span>
+                  Email address <span className="text-slate-400 font-normal">(if you'd like a response or refund)</span>
+                  <span className="text-rose-500 ml-1">*</span>
                 </label>
                 <input
                   type="email"
                   id="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (errors.email) setErrors({ ...errors, email: null });
+                  }}
                   placeholder="name@example.com"
-                  className="w-full text-base sm:text-sm px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all"
+                  className={`w-full text-base sm:text-sm px-3.5 py-2.5 rounded-lg border text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                    errors.email
+                      ? 'border-rose-300 focus:ring-rose-500/10 focus:border-rose-500 bg-rose-50/20'
+                      : 'border-slate-300 focus:ring-slate-900/10 focus:border-slate-800'
+                  }`}
                 />
+                {errors.email && (
+                  <p className="mt-1.5 text-xs text-rose-600 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{errors.email}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Mandatory Mobile Number */}
+              <div className="pt-1">
+                <label 
+                  htmlFor="mobile" 
+                  className="block text-xs sm:text-sm font-semibold text-slate-900 mb-1 leading-snug"
+                >
+                  Mobile number
+                  <span className="text-rose-500 ml-1">*</span>
+                </label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  id="mobile"
+                  value={formData.mobile}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, '');
+                    setFormData({ ...formData, mobile: digitsOnly });
+                    if (errors.mobile) setErrors({ ...errors, mobile: null });
+                  }}
+                  placeholder="e.g. 9876543210"
+                  className={`w-full text-base sm:text-sm px-3.5 py-2.5 rounded-lg border text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                    errors.mobile
+                      ? 'border-rose-300 focus:ring-rose-500/10 focus:border-rose-500 bg-rose-50/20'
+                      : 'border-slate-300 focus:ring-slate-900/10 focus:border-slate-800'
+                  }`}
+                />
+                {errors.mobile && (
+                  <p className="mt-1.5 text-xs text-rose-600 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{errors.mobile}</span>
+                  </p>
+                )}
               </div>
 
               {/* Submit Button */}
